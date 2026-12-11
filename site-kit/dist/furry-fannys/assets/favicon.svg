@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -140 120 150"><rect x="-60" y="-140" width="120" height="150" rx="30" fill="oklch(0.84 0.06 232)"/><g transform="translate(0 -6)">
+    <path d="M-27 -94L-20 -130L-3 -102Z" fill="oklch(0.67 0.13 52)"/><path d="M27 -94L20 -130L3 -102Z" fill="oklch(0.67 0.13 52)"/>
+    <path d="M-21 -100L-17 -121L-9 -103Z" fill="oklch(0.8 0.06 25)"/><path d="M21 -100L17 -121L9 -103Z" fill="oklch(0.8 0.06 25)"/>
+    <ellipse cx="0" cy="-94" rx="25" ry="17" fill="oklch(0.67 0.13 52)"/>
+    <path d="M-46 -16C-50 -56 -34 -80 0 -80C34 -80 50 -56 46 -16C42 0 24 2 0 2C-24 2 -42 0 -46 -16Z" fill="oklch(0.67 0.13 52)"/>
+    <rect x="-40" y="-16" width="20" height="18" rx="8" fill="oklch(0.965 0.012 80)"/><rect x="20" y="-16" width="20" height="18" rx="8" fill="oklch(0.965 0.012 80)"/>
+    <path class="heart" d="M0 -12C-28 -26 -40 -44 -31 -58C-23 -69 -8 -67 0 -55C8 -67 23 -69 31 -58C40 -44 28 -26 0 -12Z" fill="oklch(0.965 0.012 80)"/></g></svg>

@@ -1,0 +1,6 @@
+# dist/ and work/ are committed for this project: Vercel serves dist/furry-fannys directly,
+# and work/ holds the source photos build.sh encodes.
+.env
+.env.local
+node_modules/
+.DS_Store

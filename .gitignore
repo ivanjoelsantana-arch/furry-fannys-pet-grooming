@@ -1,0 +1,9 @@
+# private working notes (contain contact details and raw research)
+research/
+# local tooling
+.claude/
+.vercel/
+.DS_Store
+node_modules/
+# kit stock footage, unused by this site
+site-kit/stock/
