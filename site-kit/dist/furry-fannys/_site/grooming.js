@@ -10,6 +10,9 @@
   let refreshTimer = 0;
   // touch devices scroll natively (no Lenis smoothing): pin-free layouts there, and ignore toolbar resizes
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // set in the page before the engine loads: touch screens (iPad, phones) get native scrolling and
+  // only compositor-run CSS animations, never script that moves things on every scroll frame
+  const touch = H.classList.contains('touch');
   if (hasGSAP) ScrollTrigger.config({ ignoreMobileResize: true });
   const refresh = () => { if (!hasGSAP) return; clearTimeout(refreshTimer); refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120); };
 
@@ -79,7 +82,7 @@
   }));
 
   /* ---------------- hero: the photo stack fans apart as you scroll away ---------------- */
-  if (hasGSAP && !reduce) {
+  if (hasGSAP && !reduce && !touch) {
     const st = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 };
     gsap.to('.hp1', { yPercent: -14, ease: 'none', scrollTrigger: st });
     gsap.to('.hp2', { yPercent: -34, xPercent: -10, rotation: -5, ease: 'none', scrollTrigger: { ...st } });
@@ -104,11 +107,19 @@
       });
     })(scrub);
     const words = $$('.w', scrub);
-    if (hasGSAP && !reduce) {
+    if (hasGSAP && !reduce && !touch) {
       ScrollTrigger.create({
         trigger: scrub, start: 'top 82%', end: 'bottom 42%', scrub: true,
         onUpdate: (s) => { const p = s.progress * (words.length + 1); words.forEach((w, i) => { w.style.opacity = Math.min(1, Math.max(0.14, p - i)); }); },
       });
+    } else if (!reduce && 'IntersectionObserver' in window) {
+      // touch: the words light up in sequence once, as CSS transitions, when the line comes into view
+      const sio = new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        words.forEach((w, i) => { w.style.transition = 'opacity .7s ease ' + (i * 45) + 'ms'; w.style.opacity = 1; });
+        sio.disconnect();
+      }), { rootMargin: '0px 0px -25% 0px' });
+      sio.observe(scrub);
     } else words.forEach((w) => { w.style.opacity = 1; });
   }
 
@@ -172,67 +183,99 @@
     q.addEventListener('mouseleave', () => { const o = openIdx(); if (o >= 0) showW(o); });
   });
 
-  /* ---------------- reviews: auto-rotating, draggable, momentum carousel ---------------- */
+  /* ---------------- reviews: auto-rotating, draggable, momentum carousel ----------------
+     The drift runs on the browser's compositor (Web Animations on transform + opacity), not in
+     a script loop, so page scrolling can never make it stutter. Script only runs while the
+     visitor drags or taps the arrows. Every card is its own small layer that slides from the
+     right edge of the loop to the left and wraps, so there is no duplicated strip. */
   const rc = $('#rc'), rt = $('#rtrack');
-  if (rc && rt) {
-    const BASE = reduce ? 0 : -0.04;          // px per ms, drifts left
-    /* Each card is its own small GPU layer, moved and wrapped individually: no giant
-       duplicated track to re-rasterize, and no mask layer to recomposite every frame. */
-    const cards = [...rt.querySelectorAll('.rcard')];
-    let x = 0, v = BASE, dragging = false, hover = false, visible = true, target = null, half = 0, lastX = 0, lastT = 0, moved = 0, prev = performance.now();
-    let lefts = [], cw = 0, vw = 0, running = false;
-    function paint() {
-      const r = window.devicePixelRatio || 1;
-      for (let i = 0; i < cards.length; i++) {
-        let p = ((lefts[i] + x + cw) % half + half) % half - cw;      // wrap into [-cw, half - cw)
-        p = Math.round(p * r) / r;                                    // whole device pixels: crisp text
-        const w = cw - 20, vis = (Math.min(vw, p + w) - Math.max(0, p)) / w;   // share of the card on screen
-        const o = Math.max(0, Math.min(1, (vis - 0.05) / 0.8));
-        const s = cards[i].style;
-        s.transform = 'translate3d(' + (p - lefts[i]) + 'px,0,0)';
-        s.opacity = o < 1 ? (o * o * (3 - 2 * o)).toFixed(3) : '';
-      }
+  if (rc && rt && rt.firstElementChild && rt.firstElementChild.animate) {
+    const cards = $$('.rcard', rt), N = cards.length;
+    const SPEED = 0.04;                                   // px per ms at full rate
+    let anims = [], ph = [], dur = 1, step = 420, base = 0, visible = false, hover = false, busy = false, rateTarget = 1, rateNow = 1, rateRaf = 0;
+    const curBase = () => (anims[0] ? anims[0].currentTime - ph[0] : base);
+    const setBase = (b) => { base = b; anims.forEach((a, i) => { a.currentTime = b + ph[i]; }); };
+    function build() {
+      const keep = anims.length ? curBase() / dur : 0;     // keep position (in loops) across resizes
+      anims.forEach((a) => a.cancel());
+      const w = cards[0].offsetWidth, vw = rc.clientWidth;
+      step = w + 20;
+      const T = Math.max(N * step, vw + 2 * step);          // one full loop in px
+      dur = T / SPEED;
+      const xAt = (f) => T - step - T * f;                  // card's left edge at loop fraction f
+      const fAt = (x) => (T - step - x) / T;
+      const kf = (x, o) => ({ offset: Math.min(1, Math.max(0, fAt(x))), transform: 'translate3d(' + x.toFixed(1) + 'px,0,0)', opacity: o });
+      // fade by how much of the card is on screen: invisible below 5%, solid above 85%
+      const frames = [
+        { offset: 0, transform: 'translate3d(' + xAt(0).toFixed(1) + 'px,0,0)', opacity: 0 },
+        kf(vw - 0.05 * w, 0), kf(vw - 0.85 * w, 1), kf(-0.15 * w, 1), kf(-0.95 * w, 0),
+        { offset: 1, transform: 'translate3d(' + xAt(1).toFixed(1) + 'px,0,0)', opacity: 0 },
+      ];
+      ph = cards.map((c, i) => fAt(i * step) * dur);          // card i starts at x = i * step
+      anims = cards.map((c) => c.animate(frames, { duration: dur, iterations: Infinity, easing: 'linear' }));
+      setBase(dur * (1000 + keep));                          // large base so time never goes negative
+      anims.forEach((a) => { a.playbackRate = rateNow; });
+      sync();
     }
-    const measure = () => {
-      cards.forEach((c) => { c.style.transform = ''; });
-      lefts = cards.map((c) => c.offsetLeft); cw = cards[0] ? cards[0].offsetWidth + 20 : 420;
-      half = rt.scrollWidth + 20; vw = rc.clientWidth;
-      paint();
-    };
-    measure(); addEventListener('resize', measure);
-    if (D.fonts && D.fonts.ready) D.fonts.ready.then(measure);
-    addEventListener('load', measure);
-    const start = () => { if (!running) { running = true; prev = performance.now(); requestAnimationFrame(loop); } };
-    if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; if (visible) start(); }), { rootMargin: '100px' }).observe(rc);
-    const wrapX = () => { if (half <= 0) return; while (x <= -half) { x += half; if (target !== null) target += half; } while (x > 0) { x -= half; if (target !== null) target -= half; } };
-    function loop(now) {
-      if (!visible) { running = false; return; }                     // sleeps while off screen
-      const dt = Math.min(48, now - prev); prev = now;
-      if (!dragging) {
-        if (target !== null) { const d = target - x; x += d * 0.14; if (Math.abs(d) < 0.4) { x = target; target = null; v = 0; } }
-        else { const want = hover ? BASE * 0.15 : BASE; v += (want - v) * 0.035; x += v * dt; }
-        wrapX(); paint();
-      }
-      requestAnimationFrame(loop);
+    function sync() {                                        // play only when on screen, idle, and motion is allowed
+      const run = visible && !busy && !reduce;
+      anims.forEach((a) => { if (run && a.playState !== 'running') a.play(); if (!run && a.playState === 'running') a.pause(); });
     }
-    start();
+    function ramp() {                                        // ease speed changes (hover slow-down)
+      cancelAnimationFrame(rateRaf);
+      (function r() {
+        rateNow += (rateTarget - rateNow) * 0.12;
+        if (Math.abs(rateTarget - rateNow) < 0.01) rateNow = rateTarget; else rateRaf = requestAnimationFrame(r);
+        anims.forEach((a) => { a.playbackRate = rateNow; });
+      })();
+    }
+    build();
+    let rw = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; build(); } });
+    if (D.fonts && D.fonts.ready) D.fonts.ready.then(build);
+    if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; sync(); }), { rootMargin: '80px' }).observe(rc);
+    else { visible = true; sync(); }
+
+    /* drag with momentum, and arrow nudges: script-driven only while in use */
+    let dragging = false, lastX = 0, lastT = 0, vel = 0, glide = 0;
+    const toTime = (px) => -px / SPEED;                    // moving cards right = going back in time
+    const resume = () => { busy = false; sync(); };
     rc.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
-      dragging = true; target = null; moved = 0; lastX = e.clientX; lastT = performance.now(); v = 0;
+      cancelAnimationFrame(glide); busy = true; sync();
+      dragging = true; vel = 0; lastX = e.clientX; lastT = performance.now(); base = curBase();
       rc.setPointerCapture(e.pointerId); rc.classList.add('drag');
     });
     rc.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const now = performance.now(), dx = e.clientX - lastX, dtt = Math.max(1, now - lastT);
-      x += dx; moved += Math.abs(dx); v = 0.75 * (dx / dtt) + 0.25 * v; lastX = e.clientX; lastT = now;
-      wrapX(); paint();
+      const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(1, now - lastT);
+      vel = 0.75 * (dx / dt) + 0.25 * vel; lastX = e.clientX; lastT = now;
+      setBase(base + toTime(dx));
     });
-    const up = () => { if (!dragging) return; dragging = false; rc.classList.remove('drag'); v = Math.max(-2.2, Math.min(2.2, v)); };
+    const up = () => {
+      if (!dragging) return;
+      dragging = false; rc.classList.remove('drag');
+      vel = Math.max(-2.2, Math.min(2.2, vel));
+      let prev = performance.now();
+      (function g(now) {
+        const dt = Math.min(48, now - prev); prev = now;
+        vel *= Math.pow(0.94, dt / 16.7);
+        setBase(base + toTime(vel * dt));
+        if (Math.abs(vel) > 0.02) glide = requestAnimationFrame(g); else resume();
+      })(prev);
+    };
     rc.addEventListener('pointerup', up); rc.addEventListener('pointercancel', up); rc.addEventListener('lostpointercapture', up);
-    rc.addEventListener('mouseenter', () => { hover = true; });
-    rc.addEventListener('mouseleave', () => { hover = false; });
-    const stepW = () => { const c = $('.rcard', rt); return c ? c.getBoundingClientRect().width + 20 : 400; };
-    const nudge = (dir) => { target = (target === null ? x : target) + dir * stepW(); };
+    rc.addEventListener('mouseenter', () => { hover = true; rateTarget = 0.15; ramp(); });
+    rc.addEventListener('mouseleave', () => { hover = false; rateTarget = 1; ramp(); });
+    const nudge = (dir) => {
+      cancelAnimationFrame(glide); busy = true; sync();
+      const from = curBase(), to = from + toTime(dir * step), t0 = performance.now(), len = 650;
+      (function n(now) {
+        const k = Math.min(1, (now - t0) / len), e = 1 - Math.pow(1 - k, 3);
+        setBase(from + (to - from) * e);
+        if (k < 1) glide = requestAnimationFrame(n); else resume();
+      })(t0);
+    };
     $('#rprev') && $('#rprev').addEventListener('click', () => nudge(1));
     $('#rnext') && $('#rnext').addEventListener('click', () => nudge(-1));
     rc.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(1); } if (e.key === 'ArrowRight') { e.preventDefault(); nudge(-1); } });

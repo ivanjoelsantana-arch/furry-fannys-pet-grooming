@@ -308,8 +308,8 @@ body.ready .hchip{opacity:1;transform:none;animation:bob 6s ease-in-out 2s infin
 .rscore a .arr{width:16px}
 .rc{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;padding:6px 0;outline:none}
 .rc.drag{cursor:grabbing}
-.rtrack{display:flex;gap:20px;width:max-content;user-select:none;-webkit-user-select:none;align-items:stretch}
-.rcard{width:clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:26px;background:var(--paper);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 6%,transparent),0 24px 50px -34px color-mix(in oklch,oklch(0.5 0.1 70) 55%,transparent);display:flex;flex-direction:column;gap:18px;will-change:transform,opacity;backface-visibility:hidden}
+.rtrack{display:grid;justify-items:start;user-select:none;-webkit-user-select:none;align-items:stretch}
+.rcard{width:clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:26px;background:var(--paper);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 6%,transparent),0 24px 50px -34px color-mix(in oklch,oklch(0.5 0.1 70) 55%,transparent);display:flex;flex-direction:column;gap:18px;grid-area:1/1;will-change:transform,opacity;backface-visibility:hidden}
 .rtop{display:flex;justify-content:space-between;align-items:center}
 .rsrc{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .rcard blockquote{font-family:var(--disp);font-size:18.5px;line-height:1.48;color:var(--ink);flex:1}
@@ -523,3 +523,20 @@ footer.foot .footfx .dot{bottom:120px;width:3px;height:3px;animation-name:dotRis
 .foot .ffly{position:absolute;width:4px;height:4px;border-radius:50%;background:oklch(0.9 0.12 85);box-shadow:0 0 12px 2px color-mix(in oklch,oklch(0.88 0.13 80) 70%,transparent);animation:fflyDrift ease-in-out infinite alternate,fflyBlink ease-in-out infinite alternate}
 @keyframes fflyDrift{0%{transform:translate(0,0)}33%{transform:translate(22px,-16px)}66%{transform:translate(-14px,-30px)}100%{transform:translate(10px,-8px)}}
 @keyframes fflyBlink{0%,40%{opacity:.05}100%{opacity:.85}}
+
+/* ---------- touch screens (iPad, phones): only GPU-composited motion ----------
+   Clip-path wipes, blend modes and a width-animated progress bar all repaint on the main thread
+   in Safari, which shows up as jitter during momentum scrolling. Swap them for opacity/transform. */
+html.touch .sprog{display:none}
+html.touch body::before{animation:none}
+html.touch .grain{display:none}
+html.touch .grade{opacity:.6}
+html.touch .hp{will-change:auto}
+html.touch .foot .ab{mix-blend-mode:normal;opacity:.45}
+html.touch .foot .a2{opacity:.3}
+html.touch [data-clip]{clip-path:none;border-radius:36px;overflow:hidden;opacity:0;transform:translate3d(0,34px,0) scale(.97)}
+html.touch [data-clip].in{opacity:1;transform:none;transition:opacity 1s var(--ease),transform 1.3s var(--ease)}
+html.touch .pimg{clip-path:none;opacity:0}
+html.touch .pimg.prev{opacity:1}
+html.touch .pimg.on{opacity:1;transition:opacity .9s var(--ease-io),transform 1.7s var(--ease)}
+html.touch nav#nav{transition:background .4s,box-shadow .4s}
