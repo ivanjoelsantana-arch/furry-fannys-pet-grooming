@@ -263,7 +263,6 @@ export const page = (c) => {
   <div class="rc" id="rc" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Google reviews, drag or use arrow keys">
     <div class="rtrack" id="rtrack">
       ${c.reviews.map((r) => reviewCard(r, false)).join('')}
-      ${c.reviews.map((r) => reviewCard(r, true)).join('')}
     </div>
   </div>
   <div class="wrap rctl">

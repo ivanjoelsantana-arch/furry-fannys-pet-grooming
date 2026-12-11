@@ -306,10 +306,10 @@ body.ready .hchip{opacity:1;transform:none;animation:bob 6s ease-in-out 2s infin
 .rscore>div:last-child{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 .rscore a{display:inline-flex;align-items:center;gap:8px;margin-top:6px;color:var(--accent);font-weight:600}
 .rscore a .arr{width:16px}
-.rc{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;padding:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);outline:none}
+.rc{position:relative;overflow:hidden;cursor:grab;touch-action:pan-y;padding:6px 0;outline:none}
 .rc.drag{cursor:grabbing}
-.rtrack{display:flex;gap:20px;width:max-content;will-change:transform;user-select:none;-webkit-user-select:none;align-items:stretch}
-.rcard{width:clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:26px;background:var(--paper);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 6%,transparent),0 24px 50px -34px color-mix(in oklch,oklch(0.5 0.1 70) 55%,transparent);display:flex;flex-direction:column;gap:18px;transition:transform .5s var(--ease)}
+.rtrack{display:flex;gap:20px;width:max-content;user-select:none;-webkit-user-select:none;align-items:stretch}
+.rcard{width:clamp(300px,30vw,400px);padding:30px 30px 26px;border-radius:26px;background:var(--paper);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 6%,transparent),0 24px 50px -34px color-mix(in oklch,oklch(0.5 0.1 70) 55%,transparent);display:flex;flex-direction:column;gap:18px;will-change:transform,opacity;backface-visibility:hidden}
 .rtop{display:flex;justify-content:space-between;align-items:center}
 .rsrc{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .rcard blockquote{font-family:var(--disp);font-size:18.5px;line-height:1.48;color:var(--ink);flex:1}
@@ -486,6 +486,8 @@ footer.foot .footfx{z-index:1}
   .fbottom{padding-bottom:140px}
 }
 /* touch screens (tablets, phones): native scroll, so drop the costly full-screen effects that cause jitter */
+/* the engine vignette multiplies over everything; plain alpha looks the same and skips a full-screen blend each frame */
+.grade{mix-blend-mode:normal;opacity:.75}
 @media (pointer:coarse){
   body::before{animation:none}
   .grain{display:none}

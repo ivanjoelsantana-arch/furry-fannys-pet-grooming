@@ -176,23 +176,46 @@
   const rc = $('#rc'), rt = $('#rtrack');
   if (rc && rt) {
     const BASE = reduce ? 0 : -0.04;          // px per ms, drifts left
+    /* Each card is its own small GPU layer, moved and wrapped individually: no giant
+       duplicated track to re-rasterize, and no mask layer to recomposite every frame. */
+    const cards = [...rt.querySelectorAll('.rcard')];
     let x = 0, v = BASE, dragging = false, hover = false, visible = true, target = null, half = 0, lastX = 0, lastT = 0, moved = 0, prev = performance.now();
-    const measure = () => { half = rt.scrollWidth / 2; };
+    let lefts = [], cw = 0, vw = 0, running = false;
+    function paint() {
+      const r = window.devicePixelRatio || 1;
+      for (let i = 0; i < cards.length; i++) {
+        let p = ((lefts[i] + x + cw) % half + half) % half - cw;      // wrap into [-cw, half - cw)
+        p = Math.round(p * r) / r;                                    // whole device pixels: crisp text
+        const w = cw - 20, vis = (Math.min(vw, p + w) - Math.max(0, p)) / w;   // share of the card on screen
+        const o = Math.max(0, Math.min(1, (vis - 0.05) / 0.8));
+        const s = cards[i].style;
+        s.transform = 'translate3d(' + (p - lefts[i]) + 'px,0,0)';
+        s.opacity = o < 1 ? (o * o * (3 - 2 * o)).toFixed(3) : '';
+      }
+    }
+    const measure = () => {
+      cards.forEach((c) => { c.style.transform = ''; });
+      lefts = cards.map((c) => c.offsetLeft); cw = cards[0] ? cards[0].offsetWidth + 20 : 420;
+      half = rt.scrollWidth + 20; vw = rc.clientWidth;
+      paint();
+    };
     measure(); addEventListener('resize', measure);
     if (D.fonts && D.fonts.ready) D.fonts.ready.then(measure);
     addEventListener('load', measure);
-    if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; }), { rootMargin: '200px' }).observe(rc);
+    const start = () => { if (!running) { running = true; prev = performance.now(); requestAnimationFrame(loop); } };
+    if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; if (visible) start(); }), { rootMargin: '100px' }).observe(rc);
     const wrapX = () => { if (half <= 0) return; while (x <= -half) { x += half; if (target !== null) target += half; } while (x > 0) { x -= half; if (target !== null) target -= half; } };
-    (function loop(now) {
+    function loop(now) {
+      if (!visible) { running = false; return; }                     // sleeps while off screen
       const dt = Math.min(48, now - prev); prev = now;
-      if (visible && !dragging) {
+      if (!dragging) {
         if (target !== null) { const d = target - x; x += d * 0.14; if (Math.abs(d) < 0.4) { x = target; target = null; v = 0; } }
         else { const want = hover ? BASE * 0.15 : BASE; v += (want - v) * 0.035; x += v * dt; }
-        wrapX();
-        rt.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+        wrapX(); paint();
       }
       requestAnimationFrame(loop);
-    })(prev);
+    }
+    start();
     rc.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       dragging = true; target = null; moved = 0; lastX = e.clientX; lastT = performance.now(); v = 0;
@@ -202,7 +225,7 @@
       if (!dragging) return;
       const now = performance.now(), dx = e.clientX - lastX, dtt = Math.max(1, now - lastT);
       x += dx; moved += Math.abs(dx); v = 0.75 * (dx / dtt) + 0.25 * v; lastX = e.clientX; lastT = now;
-      wrapX(); rt.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+      wrapX(); paint();
     });
     const up = () => { if (!dragging) return; dragging = false; rc.classList.remove('drag'); v = Math.max(-2.2, Math.min(2.2, v)); };
     rc.addEventListener('pointerup', up); rc.addEventListener('pointercancel', up); rc.addEventListener('lostpointercapture', up);
