@@ -117,7 +117,7 @@ export const page = (c) => {
 <meta name="description" content="Certified pet grooming in Winkler, Manitoba. Anny grooms at your dog's pace in a clean, calm, quiet salon. Rated ${b.googleRating} on Google, ${b.fbRecommend} recommend on Facebook. Call ${b.phone}.">
 <meta property="og:title" content="${b.name} | The groomer nervous dogs actually like">
 <meta property="og:description" content="Comfortable, clean, calm grooming in Winkler, MB. ${b.googleFive} five-star Google reviews.">
-<meta property="og:type" content="website"><meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website"><meta property="og:url" content="${c.siteUrl || ''}"><meta property="og:image" content="${c.siteUrl ? c.siteUrl + 'assets/og.jpg' : 'assets/og.jpg'}"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${c.siteUrl || ''}">
 <meta name="theme-color" content="${c.bg}">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,7 +129,7 @@ export const page = (c) => {
 <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name,
     description: 'Certified pet grooming for dogs and cats in a clean, calm, quiet environment.',
-    telephone: b.phone, priceRange: '$$', image: 'assets/og.jpg',
+    telephone: b.phone, priceRange: '$$', image: (c.siteUrl || '') + 'assets/og.jpg', url: c.siteUrl || undefined,
     address: { '@type': 'PostalAddress', streetAddress: b.street, addressLocality: b.city, addressRegion: b.region, postalCode: b.postal, addressCountry: 'CA' },
     geo: { '@type': 'GeoCoordinates', latitude: 49.1790137, longitude: -97.9497888 },
     openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '08:00', closes: '18:00' }],

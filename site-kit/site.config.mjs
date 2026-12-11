@@ -4,6 +4,7 @@
 
 export default {
   slug: 'furry-fannys',
+  siteUrl: 'https://furry-fannys-pet-grooming.vercel.app/',
   template: 'grooming',          // photo-led spine (templates/grooming.mjs), engine untouched
   style: 'D',                    // horizontal pan-lock: the "fresh off the table" lineup you move sideways through
   wm: "Furry Fanny's",
