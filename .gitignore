@@ -7,3 +7,5 @@ research/
 node_modules/
 # kit stock footage, unused by this site
 site-kit/stock/
+.vercel
+.env*
