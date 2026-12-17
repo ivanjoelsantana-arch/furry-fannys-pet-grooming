@@ -77,7 +77,7 @@ export default {
   // ---- objections, in the owner's own words, each answered + proven by max 2 real reviews ----
   worries: {
     kicker: 'Before you book',
-    h2: 'Your biggest worries about choosing a groomer. <em>Answered by people who had them.</em>',
+    h2: 'Your biggest<br class="mbr"> worries about<br> choosing a groomer. <em>Answered by people who had them.</em>',
     items: [
       {
         q: 'My dog shakes like a leaf at the groomer. Is this just going to be another bad day for her?',

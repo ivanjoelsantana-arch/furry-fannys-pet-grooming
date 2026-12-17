@@ -540,3 +540,7 @@ html.touch .pimg{clip-path:none;opacity:0}
 html.touch .pimg.prev{opacity:1}
 html.touch .pimg.on{opacity:1;transition:opacity .9s var(--ease-io),transform 1.7s var(--ease)}
 html.touch nav#nav{transition:background .4s,box-shadow .4s}
+
+/* phone-only line break in headings */
+.mbr{display:none}
+@media (max-width:560px){.mbr{display:inline}}
